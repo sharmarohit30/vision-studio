@@ -1,0 +1,72 @@
+---
+title: Vision Studio
+emoji: ◈
+colorFrom: green
+colorTo: gray
+sdk: docker
+app_port: 7860
+---
+# Vision Studio
+
+An extension of Rohit Sharma's Universal Image Segmentation and Background Editing project, with a browser interface for image classification, object detection and segmentation.
+
+**Status:** implementation prepared; local API contract and dataset-audit tests pass. Real-model inference, GPU training and production deployment still require verification. No project accuracy scores have been measured. The initial app uses pretrained models, not newly trained weights.
+
+## Features
+
+- EfficientNet-B0 classification with top-five ImageNet predictions.
+- Mask R-CNN ResNet50 FPN V2 object detection, labels, boxes and adjustable threshold.
+- DeepLabV3 ResNet101 semantic segmentation with people, pets, animals and vehicle presets.
+- Transparent PNG, background blur, solid color and uploaded background replacement.
+- Download result images, masks and JSON metadata; responsive web interface.
+- Explicit dataset splits, exact duplicate auditing, fine-tuning, validation and checkpoints.
+
+This is a separately structured web version of the supplied Colab project. The original notebook remains untouched. Colab webcam, batch ZIP, optional SAM and TensorFlow U-Net demonstrations are not ported into this first web release.
+
+## Run locally
+
+Use Python 3.11. From this directory:
+
+```bash
+python3.11 -m venv .venv
+source .venv/bin/activate
+pip install -r requirements.txt
+uvicorn app.main:app --host 127.0.0.1 --port 7860
+```
+
+Open http://localhost:7860. Models download from PyTorch on first use; allow startup time and several hundred MB of storage. CPU inference can be slow. The server supports CUDA when an appropriate PyTorch build and GPU are installed; the Docker image uses CPU wheels. Images are processed at a maximum 1024-pixel long edge. Boxes refer to that resized image. DeepLab only supports its 20 foreground categories, not arbitrary objects.
+
+## Training
+
+See [TRAINING.md](TRAINING.md). Choose a task, use labeled data with separate train/val/test splits, audit it, then train on a GPU. No synthetic fallback is used. Larger datasets alone do not guarantee improved accuracy.
+
+```bash
+pip install pycocotools
+python -m training.audit data/my_dataset --output data/manifest.json
+python -m training.train --task classify --data data/my_dataset --epochs 20 --batch-size 32 --output runs/classifier
+```
+
+To serve the selected model, set `CLASSIFIER_CHECKPOINT`, `DETECTOR_CHECKPOINT` or `SEGMENTER_CHECKPOINT` to the corresponding `best.pth` path before starting the app. Only use trusted checkpoints. Detection/segmentation preserve COCO/VOC label spaces; classification supports new class folders.
+
+## Test
+
+```bash
+pip install httpx
+python -m unittest discover -s tests -v
+```
+
+API tests stub the inference engine. They test routing, validation, overload responses and error propagation; they are not evidence of model accuracy or successful model downloads. A deployment must additionally exercise real JPG/PNG images through every task and run held-out evaluation.
+
+## Deploy
+
+See [DEPLOY.md](DEPLOY.md). GitHub stores source code. A Python-capable service runs the models; GitHub Pages alone cannot run this backend.
+
+## Model and dataset references
+
+- [Torchvision models and weight documentation](https://docs.pytorch.org/vision/stable/models.html)
+- [COCO dataset](https://cocodataset.org/)
+- [PASCAL VOC](http://host.robots.ox.ac.uk/pascal/VOC/)
+- [ImageNet](https://www.image-net.org/)
+- [Hugging Face Docker Spaces](https://huggingface.co/docs/hub/en/spaces-sdks-docker)
+
+Upstream models and datasets retain their own terms. Do not commit datasets, private images, access tokens or model binaries. This repository does not redistribute the uploaded source notebook or third-party datasets.
