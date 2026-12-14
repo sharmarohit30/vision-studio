@@ -39,29 +39,44 @@ def encode(image):
     return 'data:image/png;base64,' + base64.b64encode(buffer.getvalue()).decode()
 
 
-@lru_cache(maxsize=3)
-def load_model(task):
+def build_inference_model(task, checkpoint=None):
+    """Load a complete trusted checkpoint without any network download."""
+    state = torch.load(checkpoint, map_location='cpu', weights_only=True) if checkpoint else None
+    if state and state.get('task') != task:
+        raise ValueError('Checkpoint task does not match the requested model.')
     if task == 'classify':
         weights = models.EfficientNet_B0_Weights.DEFAULT
-        model = models.efficientnet_b0(weights=weights)
+        model = models.efficientnet_b0(weights=None if state else weights)
     elif task == 'detect':
         weights = models.detection.MaskRCNN_ResNet50_FPN_V2_Weights.DEFAULT
-        model = models.detection.maskrcnn_resnet50_fpn_v2(weights=weights)
-    else:
+        model = models.detection.maskrcnn_resnet50_fpn_v2(
+            weights=None if state else weights, weights_backbone=None)
+    elif task == 'segment':
         weights = models.segmentation.DeepLabV3_ResNet101_Weights.DEFAULT
-        model = models.segmentation.deeplabv3_resnet101(weights=weights)
+        model = models.segmentation.deeplabv3_resnet101(
+            weights=None if state else weights, weights_backbone=None, aux_loss=True)
+    else:
+        raise ValueError('Unsupported model task.')
     labels = weights.meta['categories']
+    if state:
+        saved_labels = state.get('classes')
+        if not isinstance(saved_labels, list) or not saved_labels or not all(isinstance(x, str) for x in saved_labels):
+            raise ValueError('Checkpoint must contain a nonempty list of class names.')
+        if task == 'classify':
+            labels = saved_labels
+            model.classifier[1] = torch.nn.Linear(model.classifier[1].in_features, len(labels))
+        elif saved_labels != labels:
+            raise ValueError('Checkpoint classes do not match the model taxonomy.')
+        model.load_state_dict(state['model'])
+    return model.eval(), weights.transforms(), labels, bool(state)
+
+
+@lru_cache(maxsize=3)
+def load_model(task):
     checkpoint = os.getenv({'classify': 'CLASSIFIER_CHECKPOINT', 'detect': 'DETECTOR_CHECKPOINT',
                             'segment': 'SEGMENTER_CHECKPOINT'}[task])
-    if checkpoint:
-        state = torch.load(checkpoint, map_location='cpu', weights_only=True)
-        if state['task'] != task or state['classes'] != labels:
-            if task != 'classify' or state['task'] != task:
-                raise ValueError('Checkpoint task/classes do not match this model.')
-            labels = state['classes']
-            model.classifier[1] = torch.nn.Linear(model.classifier[1].in_features, len(labels))
-        model.load_state_dict(state['model'])
-    return model.eval().to(DEVICE), weights.transforms(), labels, bool(checkpoint)
+    model, transform, labels, custom = build_inference_model(task, checkpoint)
+    return model.to(DEVICE), transform, labels, custom
 
 
 def composite(image, mask, effect, color, background=None):

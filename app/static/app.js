@@ -12,6 +12,9 @@ function preview() {
   $('status').textContent = 'Ready when you are';
 }
 $('image').addEventListener('change', preview);
+for (const control of document.querySelectorAll('#segoptions select, #segoptions input')) {
+  control.addEventListener('change', clearResults);
+}
 for (const button of document.querySelectorAll('[data-task]')) button.onclick = () => {
   if (busy) return;
   task = button.dataset.task; clearResults();
