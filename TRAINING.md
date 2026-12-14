@@ -25,7 +25,13 @@ Resume the same run with `--resume runs/detection/last.pth`. Keep the original t
 
 ## Evaluation and promotion
 
-Validation chooses the checkpoint: top-1 accuracy for classification, mean IoU over present classes for semantic segmentation, COCO box mAP@[.50:.95] for detection. Never compare these as if they were the same metric. Inspect per-class and small-object failures. Run the chosen checkpoint on an untouched test set before publishing a score; validation scores are not final test scores. The initial trainer implements validation, not an independent test-report command.
+Validation chooses the checkpoint: top-1 accuracy for classification, mean IoU over present classes for semantic segmentation, COCO box mAP@[.50:.95] for detection. Never compare these as if they were the same metric. Inspect per-class and small-object failures. Run the chosen checkpoint on an untouched test set before publishing a score; validation scores are not final test scores. Use the independent holdout command after choosing the best checkpoint:
+
+```bash
+python -m training.evaluate --task classify --data data/classification --checkpoint runs/classification/best.pth --output runs/classification/test-report.json
+```
+
+Use `--task detect` or `--task segment` for those datasets. Reports include the checkpoint hash, dataset-manifest hash, sample count and measured metric. Exact cross-split duplicates are rejected before evaluation. Classification folder names must match the checkpoint labels in the same order. Omitting the checkpoint measures the pretrained baseline, provided the dataset uses its exact taxonomy.
 
 Record dataset version/license, split counts and hashes, model weights, image size, hardware, run configuration and checkpoint hash. Compare baseline and fine-tuned models on identical examples. Promote only after real improvements and regression checks. No large dataset has been downloaded and no training job has run as part of this initial implementation.
 
