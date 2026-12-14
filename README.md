@@ -10,7 +10,7 @@ app_port: 7860
 
 An extension of Rohit Sharma's Universal Image Segmentation and Background Editing project, with a browser interface for image classification, object detection and segmentation.
 
-**Status:** source published; dataset-audit checks pass locally. API contract tests and real inference are verified separately by GitHub Actions; check their current run results. Real-model inference, GPU training and production deployment still require verification. No project accuracy scores have been measured. The initial app uses pretrained models, not newly trained weights.
+**Status:** source is public. API/dataset checks and a real pretrained-model smoke test passed in GitHub Actions on 14 December 2026. [View the real-model run](https://github.com/sharmarohit30/vision-studio/actions/runs/49248727853). Public website deployment and GPU fine-tuning remain pending. No dataset-level project accuracy has been measured. The app currently uses pretrained weights.
 
 ## Features
 
