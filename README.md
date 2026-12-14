@@ -10,7 +10,7 @@ app_port: 7860
 
 An extension of Rohit Sharma's Universal Image Segmentation and Background Editing project, with a browser interface for image classification, object detection and segmentation.
 
-**Status:** implementation prepared; local API contract and dataset-audit tests pass. Real-model inference, GPU training and production deployment still require verification. No project accuracy scores have been measured. The initial app uses pretrained models, not newly trained weights.
+**Status:** source published; dataset-audit checks pass locally. API contract tests and real inference are verified separately by GitHub Actions; check their current run results. Real-model inference, GPU training and production deployment still require verification. No project accuracy scores have been measured. The initial app uses pretrained models, not newly trained weights.
 
 ## Features
 
@@ -60,6 +60,10 @@ API tests stub the inference engine. They test routing, validation, overload res
 ## Deploy
 
 See [DEPLOY.md](DEPLOY.md). GitHub stores source code. A Python-capable service runs the models; GitHub Pages alone cannot run this backend.
+
+## Real inference verification
+
+Run `python -m scripts.smoke_models` after installing dependencies and `httpx`. The Real model smoke tests workflow downloads official pretrained weights and exercises all three API tasks on a sample dog photo. This verifies execution, not dataset accuracy.
 
 ## Model and dataset references
 
