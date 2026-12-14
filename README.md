@@ -38,6 +38,8 @@ Open http://localhost:7860. Models download from PyTorch on first use; allow sta
 
 ## Training
 
+[Open the pet-breed training notebook in Colab](https://colab.research.google.com/github/sharmarohit30/vision-studio/blob/main/notebooks/train_pets.ipynb). It prepares a real 37-class dataset, fine-tunes the classifier, and writes an independent test report. GPU runtime and execution are still required.
+
 See [TRAINING.md](TRAINING.md). Choose a task, use labeled data with separate train/val/test splits, audit it, then train on a GPU. No synthetic fallback is used. Larger datasets alone do not guarantee improved accuracy.
 
 ```bash
