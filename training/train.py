@@ -89,14 +89,22 @@ def evaluate(model, loader, task, device, nclasses):
     model.eval()
     confusion = torch.zeros((nclasses,nclasses),dtype=torch.int64)
     records = []
+    mask_records = []
+    if task == "detect":
+        from pycocotools import mask as coco_mask
     count = correct = 0
     for images, targets in loader:
         if task == 'detect':
             predictions = model([x.to(device) for x in images])
             for p,t in zip(predictions,targets):
-                for box,score,label in zip(p['boxes'].cpu(),p['scores'].cpu(),p['labels'].cpu()):
+                for box, score, label, mask in zip(p['boxes'].cpu(), p['scores'].cpu(),
+                                                   p['labels'].cpu(), p['masks'].cpu()):
                     x1,y1,x2,y2 = box.tolist()
-                    records.append({'image_id':int(t['image_id']), 'category_id':int(label), 'bbox':[x1,y1,x2-x1,y2-y1], 'score':float(score)})
+                    identity = {'image_id': int(t['image_id']), 'category_id': int(label), 'score': float(score)}
+                    records.append({**identity, 'bbox': [x1, y1, x2-x1, y2-y1]})
+                    encoded_mask = coco_mask.encode(np.asfortranarray(mask[0].numpy() >= 0.5, dtype=np.uint8))
+                    encoded_mask['counts'] = encoded_mask['counts'].decode('ascii')
+                    mask_records.append({**identity, 'segmentation': encoded_mask})
         else:
             outputs = model(images.to(device))
             if task == 'classify':
@@ -114,12 +122,19 @@ def evaluate(model, loader, task, device, nclasses):
         valid = union>0
         if not valid.any(): raise ValueError('Validation masks have no labeled pixels.')
         return {'miou':float((intersection[valid]/union[valid]).mean())}
-    if not records: return {'bbox_map':0.0}
+    if not records:
+        return {'bbox_map': 0.0, 'mask_map': 0.0}
     from pycocotools.cocoeval import COCOeval
-    evaluator = COCOeval(loader.dataset.coco,loader.dataset.coco.loadRes(records),'bbox')
-    evaluator.params.imgIds = loader.dataset.ids
-    evaluator.evaluate(); evaluator.accumulate(); evaluator.summarize()
-    return {'bbox_map':float(evaluator.stats[0])}
+    scores = {}
+    for metric, kind, results in [('bbox_map', 'bbox', records), ('mask_map', 'segm', mask_records)]:
+        ground_truth = loader.dataset.coco
+        evaluator = COCOeval(ground_truth, ground_truth.loadRes(results), kind)
+        evaluator.params.imgIds = loader.dataset.ids
+        evaluator.evaluate()
+        evaluator.accumulate()
+        evaluator.summarize()
+        scores[metric] = float(evaluator.stats[0])
+    return scores
 
 def main():
     p = argparse.ArgumentParser(description=__doc__)
