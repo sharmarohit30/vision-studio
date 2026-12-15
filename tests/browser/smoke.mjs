@@ -12,6 +12,7 @@ try {
  await page.locator('#image').setInputFiles('browser-results/dog.jpg');
  for(const task of ['classify','detect','segment']){
   await page.locator(`[data-task="${task}"]`).click();
+  await page.evaluate(() => { document.querySelector('#status').textContent = 'Starting test'; });
   await page.locator('#run').click();
   await page.waitForFunction(()=>document.querySelector('#status').textContent.startsWith('Complete')||document.querySelector('#status').textContent.startsWith('Could not'),{},{timeout:600000});
   const status=await page.locator('#status').innerText();
