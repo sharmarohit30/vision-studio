@@ -38,3 +38,13 @@ Record dataset version/license, split counts and hashes, model weights, image si
 ## GPU scale
 
 Begin with a small real-data smoke run and one GPU. Measure throughput and memory before estimating a full run. This initial trainer supports single-device training and disk-based datasets, not distributed multi-node training. Multi-GPU, mixed precision, experiment tracking and domain-specific annotation tools are subsequent milestones.
+
+## General photos
+
+[Open the general-vision GPU notebook in Colab](https://colab.research.google.com/github/sharmarohit30/vision-studio/blob/main/notebooks/train_general_vision.ipynb).
+
+- **Object detection and instance segmentation:** Use official COCO 2017 archives. The notebook reserves 5,000 images from train2017 for checkpoint selection, fits on the remaining 113,287, and evaluates on the official 5,000-image val2017 split. It reports box AP and mask AP at IoU .50:.95 from one Mask R-CNN model. This holdout is reserved from project fine-tuning. Upstream pretrained weights may have used COCO, so it is not an independent benchmark of pretraining exposure.
+- **Whole-image classification:** Use class-folder splits from an authorized general dataset. For an object classifier, use ImageNet-1K if you have access. For whole scenes such as skylines, streets and rooms, use Places365 if you have access. Train and report scene and object taxonomies separately. The pet benchmark remains specific to 37 breeds.
+- **Buildings:** COCO instance labels do not include buildings. Scene classification can describe a skyline. If you need a box or outline for each building, use a separate dataset with explicit building boxes or masks and a compatible model head.
+
+For COCO, allow at least 45 GB of working space for archives and extracted files, plus storage for checkpoints. A full run may outlast a free GPU session. Preparation and evaluation do not change the live browser models. Export and browser parity checks are required before deploying retrained weights.
