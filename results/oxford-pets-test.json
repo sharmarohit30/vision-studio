@@ -1,0 +1,14 @@
+{
+  "task": "classify",
+  "split": "test",
+  "samples": 3669,
+  "metrics": {
+    "top1_accuracy": 0.8986099754701553
+  },
+  "custom_checkpoint": true,
+  "checkpoint_sha256": "3b1a4dce45faaf5511e217a24f29faba720dab4cff620f17eaa3a800a6f82677",
+  "dataset_manifest_sha256": "c547bd7edd118e111a792a628718d1702279113792e08c3065690efe08e48d06",
+  "device": "cuda",
+  "torch_version": "2.8.0+cu128",
+  "limitation": "Exact byte duplicates only; also review near-duplicates and subject overlap."
+}
