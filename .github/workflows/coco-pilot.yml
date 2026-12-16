@@ -1,0 +1,79 @@
+name: COCO CPU pilot
+on:
+  workflow_dispatch:
+  push:
+    paths: ['.github/workflows/coco-pilot.yml']
+permissions:
+  contents: read
+jobs:
+  pilot:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    env:
+      OMP_NUM_THREADS: '2'
+      MKL_NUM_THREADS: '2'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: pip install torch==2.8.0 torchvision==0.23.0 --index-url https://download.pytorch.org/whl/cpu
+      - run: pip install pycocotools
+      - name: Prepare disjoint COCO subsets
+        run: |
+          python - <<'PY'
+          from concurrent.futures import ThreadPoolExecutor
+          import json
+          from pathlib import Path
+          import random
+          import subprocess
+          from zipfile import ZipFile
+
+          root = Path('data/coco-cpu')
+          root.mkdir(parents=True, exist_ok=True)
+          base = 'https://s3.amazonaws.com/images.cocodataset.org'
+
+          def download(url, path):
+              subprocess.run(['curl', '-fsSL', '--retry', '3', '--max-time', '180', url, '-o', str(path)], check=True)
+
+          archive = root / 'annotations.zip'
+          download(f'{base}/annotations/annotations_trainval2017.zip', archive)
+          with ZipFile(archive) as annotations:
+              train = json.loads(annotations.read('annotations/instances_train2017.json'))
+              test = json.loads(annotations.read('annotations/instances_val2017.json'))
+
+          rng = random.Random(42)
+          sample = rng.sample(sorted(train['images'], key=lambda image: image['id']), 160)
+          holdout = rng.sample(sorted(test['images'], key=lambda image: image['id']), 128)
+          for split, original, metadata, images in [
+              ('train', 'train2017', train, sample[:128]),
+              ('val', 'train2017', train, sample[128:]),
+              ('test', 'val2017', test, holdout),
+          ]:
+              folder = root / split / 'images'
+              folder.mkdir(parents=True)
+              with ThreadPoolExecutor(max_workers=8) as executor:
+                  list(executor.map(
+                      lambda image: download(f"{base}/{original}/{image['file_name']}", folder / image['file_name']),
+                      images,
+                  ))
+              ids = {image['id'] for image in images}
+              filtered = {**metadata, 'images': images,
+                          'annotations': [ann for ann in metadata['annotations'] if ann['image_id'] in ids]}
+              (folder.parent / 'annotations.json').write_text(json.dumps(filtered))
+              print(split, len(images), flush=True)
+          PY
+      - name: Evaluate pretrained baseline
+        run: python -u -m training.evaluate --task detect --data data/coco-cpu --batch-size 1 --output runs/coco-cpu/baseline.json
+      - name: Fine-tune one epoch
+        run: python -u -m training.train --task detect --data data/coco-cpu --batch-size 1 --epochs 1 --output runs/coco-cpu
+      - name: Evaluate fine-tuned checkpoint
+        run: python -u -m training.evaluate --task detect --data data/coco-cpu --batch-size 1 --checkpoint runs/coco-cpu/best.pth --output runs/coco-cpu/test-report.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: coco-cpu-pilot
+          path: |
+            runs/coco-cpu/*.json
+            runs/coco-cpu/best.pth
+          retention-days: 7
