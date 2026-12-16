@@ -8,7 +8,18 @@ app_port: 7860
 ---
 # Vision Studio
 
-An extension of Rohit Sharma's Universal Image Segmentation and Background Editing project, with a browser interface for image classification, object detection and segmentation.
+[Launch Vision Studio](https://sharmarohit30.github.io/vision-studio/) · [Browser tests and screenshots](https://github.com/sharmarohit30/vision-studio/actions/runs/49742926693)
+
+Upload a photo to classify it, locate objects or isolate a subject for background editing. The first run downloads model weights. Try a street photo in detection mode to see separate predictions for people and vehicles.
+
+## What the browser tests cover
+
+| Input | Check |
+| --- | --- |
+| Dog photo | Classification, detection and segmentation each produce a visible result and predictions. |
+| [Street photo](https://github.com/ultralytics/ultralytics/blob/main/ultralytics/assets/bus.jpg) | The detector must identify both a bus and a person. |
+
+The [browser workflow](https://github.com/sharmarohit30/vision-studio/actions/workflows/browser.yml) saves screenshots and the street predictions in the `browser-results` artifact. These checks catch regressions on two examples. They do not estimate detection accuracy across a dataset.
 
 **Status:** source is public. API/dataset checks and a real pretrained-model smoke test passed in GitHub Actions on 14 December 2026. [View the real-model run](https://github.com/sharmarohit30/vision-studio/actions/runs/49248727853). The API uses pretrained weights by default.
 
@@ -42,7 +53,7 @@ Open http://localhost:7860. Models download from PyTorch on first use; allow sta
 
 ## Training
 
-[Open the pet-breed training notebook in Colab](https://colab.research.google.com/github/sharmarohit30/vision-studio/blob/main/notebooks/train_pets.ipynb). It prepares a real 37-class dataset, fine-tunes the classifier, and writes an independent test report. GPU runtime and execution are still required.
+[Open the pet-breed training notebook in Colab](https://colab.research.google.com/github/sharmarohit30/vision-studio/blob/main/notebooks/train_pets.ipynb). It prepares a real 37-class dataset, fine-tunes the classifier, and writes an independent test report. A GPU runtime is needed to repeat training.
 
 See [TRAINING.md](TRAINING.md). Choose a task, use labeled data with separate train/val/test splits, audit it, then train on a GPU. No synthetic fallback is used. Larger datasets alone do not guarantee improved accuracy.
 
