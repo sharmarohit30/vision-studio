@@ -23,5 +23,21 @@ try {
   await page.screenshot({path:`browser-results/${task}.png`,fullPage:true});
   console.log(JSON.stringify({task,status,predictions}));
  }
+ // A street scene tests class presence independently of the pet fixture.
+ const street = await fetch('https://raw.githubusercontent.com/ultralytics/ultralytics/main/ultralytics/assets/bus.jpg');
+ if (!street.ok) throw new Error('Street fixture unavailable: '+street.status);
+ await page.locator('#image').setInputFiles({
+  name:'street.jpg', mimeType:'image/jpeg', buffer:Buffer.from(await street.arrayBuffer())
+ });
+ await page.locator('[data-task="detect"]').click();
+ await page.evaluate(()=>{ document.querySelector('#status').textContent='Starting street test'; });
+ await page.locator('#run').click();
+ await page.waitForFunction(()=>/^(Complete|Could not)/.test(document.querySelector('#status').textContent),{}, {timeout:120000});
+ const labels = await page.locator('#predictions').innerText();
+ const missing = ['bus','person'].filter(label=>!labels.toLowerCase().split(/[^a-z]+/).includes(label));
+ await page.screenshot({path:'browser-results/street.png',fullPage:true});
+ await writeFile('browser-results/street.json', JSON.stringify({labels,missing},null,2));
+ if (!(await page.locator('#status').innerText()).startsWith('Complete') || missing.length)
+  throw new Error('Street detection failed: '+labels);
 } catch(e){await page.screenshot({path:'browser-results/failure.png',fullPage:true});throw e;}
 finally{await browser.close();}
