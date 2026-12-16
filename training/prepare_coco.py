@@ -34,7 +34,7 @@ def write_split(root, split, archive, source_split, annotations, image_ids):
     (destination / "annotations.json").write_text(json.dumps(filtered))
 
 
-def prepare(source, output, validation_count, seed):
+def prepare(source, output, validation_count, seed, train_count=None):
     if output.exists():
         raise ValueError(f"Output already exists: {output}")
     with ZipFile(source / "annotations_trainval2017.zip") as metadata:
@@ -48,13 +48,17 @@ def prepare(source, output, validation_count, seed):
         raise ValueError("COCO train and test image IDs overlap.")
     rng = random.Random(seed)
     validation_ids = set(rng.sample(train_ids, validation_count))
+    candidates = sorted(set(train_ids) - validation_ids)
+    if train_count is not None and not 0 < train_count <= len(candidates):
+        raise ValueError(f"Train count must be between 1 and {len(candidates)}.")
+    training_ids = set(candidates if train_count is None else rng.sample(candidates, train_count))
     with ZipFile(source / "train2017.zip") as archive:
-        write_split(output, "train", archive, "train2017", train, set(train_ids) - validation_ids)
+        write_split(output, "train", archive, "train2017", train, training_ids)
         write_split(output, "val", archive, "train2017", train, validation_ids)
     with ZipFile(source / "val2017.zip") as archive:
         write_split(output, "test", archive, "val2017", test, test_ids)
     report = {"source": "COCO 2017", "validation_seed": seed,
-              "train": len(train_ids) - validation_count,
+              "train": len(training_ids),
               "val": validation_count, "test": len(test_ids)}
     (output / "split.json").write_text(json.dumps(report, indent=2) + "\n")
     return report
@@ -65,9 +69,10 @@ def main():
     parser.add_argument("--source", type=Path, required=True, help="Directory with the three official ZIPs")
     parser.add_argument("--output", type=Path, default=Path("data/coco"))
     parser.add_argument("--validation-count", type=int, default=5000)
+    parser.add_argument("--train-count", type=int, help="Number of distinct training images; default uses all remaining images")
     parser.add_argument("--seed", type=int, default=42)
     args = parser.parse_args()
-    print(json.dumps(prepare(args.source, args.output, args.validation_count, args.seed)))
+    print(json.dumps(prepare(args.source, args.output, args.validation_count, args.seed, args.train_count)))
 
 
 if __name__ == "__main__":
