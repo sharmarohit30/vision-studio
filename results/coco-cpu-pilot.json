@@ -1,0 +1,95 @@
+{
+  "dataset": "COCO 2017",
+  "split": {
+    "seed": 42,
+    "training": 128,
+    "validation": 32,
+    "test": 128
+  },
+  "metric": "COCO mAP at IoU 0.50:0.95",
+  "baseline": {
+    "task": "detect",
+    "split": "test",
+    "samples": 128,
+    "metrics": {
+      "bbox_map": 0.5499537938342084,
+      "mask_map": 0.4934879871564752
+    },
+    "custom_checkpoint": false,
+    "checkpoint_sha256": null,
+    "dataset_manifest_sha256": "47016daa2a1e70fa4e5e89cc78774477ff317598f3c24c24418a29c767a15e2b",
+    "device": "cpu",
+    "torch_version": "2.8.0+cpu",
+    "limitation": "Exact byte duplicates only; also review near-duplicates and subject overlap."
+  },
+  "experiments": [
+    {
+      "source_commit": "0e5d5c07925916cf7a44e4c471640cbde4f26eab",
+      "workflow_url": "https://github.com/sharmarohit30/vision-studio/actions/runs/49751151824",
+      "artifact_url": "https://github.com/sharmarohit30/vision-studio/actions/runs/49751151824/artifacts/16978632200",
+      "epochs": 1,
+      "batch_size": 1,
+      "learning_rate": 0.0001,
+      "validation_history": [
+        {
+          "epoch": 1,
+          "train_loss": 1.290092017792631,
+          "bbox_map": 0.36339741962513605,
+          "mask_map": 0.3631983359821264
+        }
+      ],
+      "test_report": {
+        "task": "detect",
+        "split": "test",
+        "samples": 128,
+        "metrics": {
+          "bbox_map": 0.35633499190207024,
+          "mask_map": 0.3273234324650336
+        },
+        "custom_checkpoint": true,
+        "checkpoint_sha256": "c0fc07d22f075e4323df2516a6aeca1acb8d448719183a9d8f6da2987f47543c",
+        "dataset_manifest_sha256": "47016daa2a1e70fa4e5e89cc78774477ff317598f3c24c24418a29c767a15e2b",
+        "device": "cpu",
+        "torch_version": "2.8.0+cpu",
+        "limitation": "Exact byte duplicates only; also review near-duplicates and subject overlap."
+      }
+    },
+    {
+      "source_commit": "09a73dc4d941788b6d6fa17875fd4b6ac6017778",
+      "workflow_url": "https://github.com/sharmarohit30/vision-studio/actions/runs/49758719884",
+      "artifact_url": "https://github.com/sharmarohit30/vision-studio/actions/runs/49758719884/artifacts/16984080819",
+      "epochs": 1,
+      "batch_size": 1,
+      "learning_rate": 0.000001,
+      "validation_history": [
+        {
+          "epoch": 1,
+          "train_loss": 1.1756985635729507,
+          "bbox_map": 0.5015931233121016,
+          "mask_map": 0.45551384181185
+        }
+      ],
+      "test_report": {
+        "task": "detect",
+        "split": "test",
+        "samples": 128,
+        "metrics": {
+          "bbox_map": 0.46360325341503894,
+          "mask_map": 0.4167326796512924
+        },
+        "custom_checkpoint": true,
+        "checkpoint_sha256": "c3544141c6b993729073e3e46589a0c02e057d8369de375393929e9057720071",
+        "dataset_manifest_sha256": "47016daa2a1e70fa4e5e89cc78774477ff317598f3c24c24418a29c767a15e2b",
+        "device": "cpu",
+        "torch_version": "2.8.0+cpu",
+        "limitation": "Exact byte duplicates only; also review near-duplicates and subject overlap."
+      }
+    }
+  ],
+  "full_training": {
+    "training": 90000,
+    "validation": 5000,
+    "test": 5000,
+    "status": "configured; no completed run or evaluation"
+  }
+}
