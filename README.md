@@ -10,7 +10,11 @@ app_port: 7860
 
 An extension of Rohit Sharma's Universal Image Segmentation and Background Editing project, with a browser interface for image classification, object detection and segmentation.
 
-**Status:** source is public. API/dataset checks and a real pretrained-model smoke test passed in GitHub Actions on 14 December 2026. [View the real-model run](https://github.com/sharmarohit30/vision-studio/actions/runs/49248727853). Public website deployment and GPU fine-tuning remain pending. No dataset-level project accuracy has been measured. The app currently uses pretrained weights.
+**Status:** source is public. API/dataset checks and a real pretrained-model smoke test passed in GitHub Actions on 14 December 2026. [View the real-model run](https://github.com/sharmarohit30/vision-studio/actions/runs/49248727853). The API uses pretrained weights by default.
+
+**Pet breed classification**
+
+A fine-tuned classifier achieved **89.86% top-1 accuracy** on 3,669 Oxford-IIIT Pet test images. This score applies only to that checkpoint and dataset. It does not measure general image classification, detection, segmentation or the live demo. The data audit checked exact duplicates only. [View the test report](results/oxford-pets-test.json).
 
 ## Features
 
