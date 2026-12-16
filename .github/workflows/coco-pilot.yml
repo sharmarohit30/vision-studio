@@ -66,7 +66,7 @@ jobs:
       - name: Evaluate pretrained baseline
         run: python -u -m training.evaluate --task detect --data data/coco-cpu --batch-size 1 --output runs/coco-cpu/baseline.json
       - name: Fine-tune one epoch
-        run: python -u -m training.train --task detect --data data/coco-cpu --batch-size 1 --epochs 1 --output runs/coco-cpu
+        run: python -u -m training.train --task detect --data data/coco-cpu --batch-size 1 --epochs 1 --lr 0.000001 --output runs/coco-cpu
       - name: Evaluate fine-tuned checkpoint
         run: python -u -m training.evaluate --task detect --data data/coco-cpu --batch-size 1 --checkpoint runs/coco-cpu/best.pth --output runs/coco-cpu/test-report.json
       - uses: actions/upload-artifact@v4
