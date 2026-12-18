@@ -15,10 +15,18 @@ self.onmessage=async ({data})=>{try{
 }catch(e){postMessage({error:e.message});}};
 `;
 const worker=new Worker(URL.createObjectURL(new Blob([workerCode],{type:'text/javascript'})),{type:'module'});
-let resolveWork,rejectWork;
+let resolveWork,rejectWork,workerFailure;
 worker.onmessage=({data})=>{if(data.progress){$('status').textContent=data.progress;return;}if(data.error)rejectWork?.(new Error(data.error));else resolveWork?.(data.output);};
-worker.onerror=e=>rejectWork?.(new Error(e.message||'Model worker could not load. Check your internet connection and reload.'));
-const infer=data=>new Promise((resolve,reject)=>{resolveWork=resolve;rejectWork=reject;worker.postMessage(data);});
+worker.onerror=e=>{
+  workerFailure=new Error(e.message||'Model worker could not load. Check your internet connection and reload.');
+  rejectWork?.(workerFailure);
+};
+const infer=data=>new Promise((resolve,reject)=>{
+  if(workerFailure){reject(workerFailure);return;}
+  resolveWork=resolve;
+  rejectWork=reject;
+  worker.postMessage(data);
+});
 function clear(){lastResult=null;$('results').hidden=true;$('result').hidden=true;$('resultempty').hidden=false;}
 async function loadImage(file){if(!file||file.size>12*1024*1024)throw new Error('Choose an image smaller than 12 MB.');if(!['image/jpeg','image/png','image/webp'].includes(file.type))throw new Error('Choose JPG, PNG or WebP.');const url=URL.createObjectURL(file);try{const im=new Image();im.src=url;await im.decode();if(im.width*im.height>25000000)throw new Error('Maximum image size is 25 megapixels.');return im;}finally{URL.revokeObjectURL(url);}}
 function canvas(w,h){const c=document.createElement('canvas');c.width=w;c.height=h;return c;}
