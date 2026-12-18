@@ -21,13 +21,15 @@ Upload a photo to classify it, locate objects or isolate a subject for backgroun
 
 The [browser workflow](https://github.com/sharmarohit30/vision-studio/actions/workflows/browser.yml) saves screenshots and the street predictions in the `browser-results` artifact. These checks catch regressions on two examples. They do not estimate detection accuracy across a dataset.
 
-**Status:** source is public. API/dataset checks and a real pretrained-model smoke test passed in GitHub Actions on 14 December 2026. [View the real-model run](https://github.com/sharmarohit30/vision-studio/actions/runs/49248727853). The API uses pretrained weights by default.
+The [API smoke test](https://github.com/sharmarohit30/vision-studio/actions/runs/49248727853) runs all three tasks using pretrained weights.
 
 **Pet breed classification**
 
 A fine-tuned classifier achieved **89.86% top-1 accuracy** on 3,669 Oxford-IIIT Pet test images. This score applies only to that checkpoint and dataset. It does not measure general image classification, detection, segmentation or the live demo. The data audit checked exact duplicates only. [View the test report](results/oxford-pets-test.json).
 
-## Features
+## Browser and Python models
+
+The [browser editor](web/) uses Vision Transformer, DETR and SegFormer. Photos stay on the device. The Python API uses the following models and supports local training.
 
 - EfficientNet-B0 classification with top-five ImageNet predictions.
 - Mask R-CNN ResNet50 FPN V2 object detection, labels, boxes and adjustable threshold.
@@ -36,7 +38,7 @@ A fine-tuned classifier achieved **89.86% top-1 accuracy** on 3,669 Oxford-IIIT 
 - Download result images, masks and JSON metadata; responsive web interface.
 - Explicit dataset splits, exact duplicate auditing, fine-tuning, validation and checkpoints.
 
-This is a separately structured web version of the supplied Colab project. The original notebook remains untouched. Colab webcam, batch ZIP, optional SAM and TensorFlow U-Net demonstrations are not ported into this first web release.
+Webcam capture, batch ZIP processing, SAM and the TensorFlow U-Net examples are available only in the original notebook.
 
 ## Run locally
 
@@ -53,7 +55,7 @@ Open http://localhost:7860. Models download from PyTorch on first use; allow sta
 
 ## Training
 
-[Open the pet-breed training notebook in Colab](https://colab.research.google.com/github/sharmarohit30/vision-studio/blob/main/notebooks/train_pets.ipynb). It prepares a real 37-class dataset, fine-tunes the classifier, and writes an independent test report. A GPU runtime is needed to repeat training.
+[Open the pet-breed training notebook in Colab](https://colab.research.google.com/github/sharmarohit30/vision-studio/blob/main/notebooks/train_pets.ipynb). It prepares the 37 Oxford-IIIT Pet breeds, fine-tunes the classifier, and writes an independent test report. A GPU runtime is needed to repeat training.
 
 See [TRAINING.md](TRAINING.md). Choose a task, use labeled data with separate train/val/test splits, audit it, then train on a GPU. No synthetic fallback is used. Larger datasets alone do not guarantee improved accuracy.
 
@@ -80,7 +82,7 @@ See [DEPLOY.md](DEPLOY.md). GitHub stores source code. A Python-capable service 
 
 ## Real inference verification
 
-Run `python -m scripts.smoke_models` after installing dependencies and `httpx`. The Real model smoke tests workflow downloads official pretrained weights and exercises all three API tasks on a sample dog photo. This verifies execution, not dataset accuracy.
+Run `python -m scripts.smoke_models` after installing dependencies and `httpx`. The smoke test workflow downloads official pretrained weights and exercises all three API tasks on a sample dog photo. This verifies execution, not dataset accuracy.
 
 ## Model and dataset references
 
@@ -90,4 +92,4 @@ Run `python -m scripts.smoke_models` after installing dependencies and `httpx`. 
 - [ImageNet](https://www.image-net.org/)
 - [Hugging Face Docker Spaces](https://huggingface.co/docs/hub/en/spaces-sdks-docker)
 
-Upstream models and datasets retain their own terms. Do not commit datasets, private images, access tokens or model binaries. This repository does not redistribute the uploaded source notebook or third-party datasets.
+Upstream models and datasets retain their own terms. Do not commit datasets, private images, access tokens or model binaries. Third-party datasets are not included.
