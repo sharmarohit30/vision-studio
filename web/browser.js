@@ -19,7 +19,16 @@ let resolveWork,rejectWork;
 worker.onmessage=({data})=>{if(data.progress){$('status').textContent=data.progress;return;}if(data.error)rejectWork?.(new Error(data.error));else resolveWork?.(data.output);};
 worker.onerror=e=>rejectWork?.(new Error(e.message||'Model worker could not load. Check your internet connection and reload.'));
 const infer=data=>new Promise((resolve,reject)=>{resolveWork=resolve;rejectWork=reject;worker.postMessage(data);});
-function clear(){lastResult=null;$('results').hidden=true;$('result').hidden=true;$('resultempty').hidden=false;}
+const initialPreview=$('resultempty').cloneNode(true);
+function clear(){
+  lastResult=null;
+  $('results').hidden=true;
+  $('result').hidden=true;
+  $('resultempty').replaceChildren(...initialPreview.cloneNode(true).childNodes);
+  $('resultempty').hidden=false;
+  $('status').textContent='Ready · runs on your device';
+}
+$('segoptions').addEventListener('change',clear);
 async function loadImage(file){if(!file||file.size>12*1024*1024)throw new Error('Choose an image smaller than 12 MB.');if(!['image/jpeg','image/png','image/webp'].includes(file.type))throw new Error('Choose JPG, PNG or WebP.');const url=URL.createObjectURL(file);try{const im=new Image();im.src=url;await im.decode();if(im.width*im.height>25000000)throw new Error('Maximum image size is 25 megapixels.');return im;}finally{URL.revokeObjectURL(url);}}
 function canvas(w,h){const c=document.createElement('canvas');c.width=w;c.height=h;return c;}
 $('image').onchange=()=>{clear();if(sourceURL)URL.revokeObjectURL(sourceURL);const f=$('image').files[0];$('filename').textContent=f?.name||'No image selected';$('original').hidden=!f;$('originalempty').hidden=!!f;if(f){sourceURL=URL.createObjectURL(f);$('original').src=sourceURL;}};
