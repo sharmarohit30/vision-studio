@@ -1,5 +1,6 @@
 import { chromium } from 'playwright';
-import { writeFile, mkdir } from 'node:fs/promises';
+import assert from "node:assert/strict";
+import { readFile, writeFile, mkdir } from 'node:fs/promises';
 const browser=await chromium.launch({headless:true});
 const page=await browser.newPage();
 page.on('pageerror', e=>console.error('PAGE ERROR',e.message));
@@ -20,6 +21,22 @@ try {
   if(!await page.locator('#result').isVisible())throw new Error(task+': missing result');
   const predictions=await page.locator('#predictions').innerText();
   if(!predictions.trim())throw new Error(task+': no predictions');
+  // Check the file a user actually receives, including worker metadata.
+  const downloadReady=page.waitForEvent('download',{timeout:15000});
+  await page.locator('#jsondownload').click();
+  const download=await downloadReady;
+  const report=JSON.parse(await readFile(await download.path(),'utf8'));
+  assert.equal(report.task,task);
+  assert.match(report.model,/^Xenova\//);
+  assert.equal(report.quantized,true);
+  assert.ok(report.predictions.length>0);
+  assert.ok(report.predictions.every(p=>!Object.hasOwn(p,'mask')));
+  if(task==='classify')assert.equal(report.options.topk,5);
+  if(task==='detect')assert.equal(report.options.threshold,Number(await page.locator('#threshold').inputValue()));
+  if(task==='segment'){
+    assert.equal(report.preset,await page.locator('[name=preset]').inputValue());
+    assert.equal(report.effect,await page.locator('#effect').inputValue());
+  }
   await page.screenshot({path:`browser-results/${task}.png`,fullPage:true});
   console.log(JSON.stringify({task,status,predictions}));
  }
