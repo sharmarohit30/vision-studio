@@ -23,6 +23,15 @@ try {
   await page.screenshot({path:`browser-results/${task}.png`,fullPage:true});
   console.log(JSON.stringify({task,status,predictions}));
  }
+ // A nonmatching preset must clear the previous successful segmentation.
+ await page.locator('[name=preset]').selectOption('vehicles');
+ await page.locator('#run').click();
+ await page.waitForFunction(()=>!document.querySelector('#run').disabled, {}, {timeout:120000});
+ if ((await page.locator('#status').innerText()) !== 'No matching foreground detected')
+  throw new Error('Expected an empty vehicle selection on the dog fixture');
+ for (const selector of ['#result', '#jsondownload']) {
+  if (await page.locator(selector).isVisible()) throw new Error('Stale segmentation: '+selector);
+ }
  // A street scene tests class presence independently of the pet fixture.
  const street = await fetch('https://raw.githubusercontent.com/ultralytics/ultralytics/main/ultralytics/assets/bus.jpg');
  if (!street.ok) throw new Error('Street fixture unavailable: '+street.status);
