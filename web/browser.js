@@ -21,6 +21,11 @@ worker.onerror=e=>rejectWork?.(new Error(e.message||'Model worker could not load
 const infer=data=>new Promise((resolve,reject)=>{resolveWork=resolve;rejectWork=reject;worker.postMessage(data);});
 function clear(){lastResult=null;$('results').hidden=true;$('result').hidden=true;$('resultempty').hidden=false;}
 async function loadImage(file){if(!file||file.size>12*1024*1024)throw new Error('Choose an image smaller than 12 MB.');if(!['image/jpeg','image/png','image/webp'].includes(file.type))throw new Error('Choose JPG, PNG or WebP.');const url=URL.createObjectURL(file);try{const im=new Image();im.src=url;await im.decode();if(im.width*im.height>25000000)throw new Error('Maximum image size is 25 megapixels.');return im;}finally{URL.revokeObjectURL(url);}}
+function analysisSize(width,height){
+  const scale=Math.min(1,768/Math.max(width,height));
+  // Rounding an extreme aspect ratio to zero makes the canvas unusable.
+  return [width,height].map(side=>Math.max(1,Math.round(side*scale)));
+}
 function canvas(w,h){const c=document.createElement('canvas');c.width=w;c.height=h;return c;}
 $('image').onchange=()=>{clear();if(sourceURL)URL.revokeObjectURL(sourceURL);const f=$('image').files[0];$('filename').textContent=f?.name||'No image selected';$('original').hidden=!f;$('originalempty').hidden=!!f;if(f){sourceURL=URL.createObjectURL(f);$('original').src=sourceURL;}};
 for(const b of document.querySelectorAll('[data-task]'))b.onclick=()=>{if(busy)return;task=b.dataset.task;clear();document.querySelectorAll('[data-task]').forEach(x=>{x.classList.toggle('active',x===b);x.setAttribute('aria-pressed',String(x===b));});$('segoptions').hidden=task!=='segment';$('thresholdlabel').hidden=task!=='detect';};
@@ -31,7 +36,7 @@ $('drop').ondragover=e=>e.preventDefault();$('drop').ondrop=e=>{e.preventDefault
 const subjects=new Set('animal,minibike,van,truck,airplane,bus,boat,person,bicycle,car,motorcycle,airplane,bus,train,truck,boat,traffic light,fire hydrant,stop sign,parking meter,bench,bird,cat,dog,horse,sheep,cow,elephant,bear,zebra,giraffe,backpack,umbrella,handbag,tie,suitcase,frisbee,skis,snowboard,sports ball,kite,baseball bat,baseball glove,skateboard,surfboard,tennis racket,bottle,wine glass,cup,fork,knife,spoon,bowl,banana,apple,sandwich,orange,broccoli,carrot,hot dog,pizza,donut,cake,chair,couch,potted plant,bed,dining table,toilet,tv,laptop,mouse,remote,keyboard,cell phone,microwave,oven,toaster,sink,refrigerator,book,clock,vase,scissors,teddy bear,hair drier,toothbrush'.split(','));
 const presets={person:['person'],pets:['animal','cat','dog'],animals:['animal','bird','cat','dog','horse','sheep','cow','elephant','bear','zebra','giraffe'],vehicles:['bicycle','car','motorcycle','airplane','bus','train','truck','boat']};
 $('form').onsubmit=async e=>{e.preventDefault();if(busy)return;clear();busy=true;const form=new FormData($('form'));document.querySelectorAll('button,input,select').forEach(x=>x.disabled=true);const start=performance.now();try{
- const image=await loadImage(form.get('image'));const scale=Math.min(1,768/Math.max(image.width,image.height));const c=canvas(Math.round(image.width*scale),Math.round(image.height*scale)),ctx=c.getContext('2d');ctx.drawImage(image,0,0,c.width,c.height);
+ const image=await loadImage(form.get('image'));const c=canvas(...analysisSize(image.width,image.height)),ctx=c.getContext('2d');ctx.drawImage(image,0,0,c.width,c.height);
  const original=c.toDataURL('image/png');let background;if(task==='segment'&&form.get('effect')==='replace')background=await loadImage(form.get('background'));
  $('status').textContent='Loading model… first use can take several minutes.';
  const output=await infer({task,image:original,threshold:Number(form.get('threshold'))});let maskURL;
