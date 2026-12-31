@@ -24,6 +24,12 @@ function clear(){
   lastResult=null;
   $('results').hidden=true;
   $('result').hidden=true;
+  // Drop large data URLs and the old labels when the inputs no longer match.
+  $('result').removeAttribute('src');
+  $('download').removeAttribute('href');
+  $('maskdownload').removeAttribute('href');
+  $('maskdownload').hidden=true;
+  $('predictions').replaceChildren();
   $('resultempty').replaceChildren(...initialPreview.cloneNode(true).childNodes);
   $('resultempty').hidden=false;
   $('status').textContent='Ready · runs on your device';
